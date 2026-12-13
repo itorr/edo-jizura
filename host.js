@@ -1,4 +1,4 @@
-const player = createPlayer(J, document.body.dataset.style, document.querySelector('canvas'));
+const player = createPlayer(J, document.querySelector('canvas'));
 const bridge = window.chrome.webview;
 let pending = false, until = 0;
 function schedule() {

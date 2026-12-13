@@ -1,15 +1,31 @@
 // The host already parsed the lyrics. Preserve literal slashes, brackets and punctuation.
-function createPlayer(J, style, canvas) {
+function createPlayer(J, canvas) {
     J.parseLyrics = text => ({ meta: {}, lines: [{
         text, src: 0, lrc: 0, note: null, impact: false, emph: [], manual: null, gapBefore: false,
     }] });
     const renderer = new J.Renderer();
     const ctx = canvas.getContext('2d');
     const project = J.defaultProject();
-    Object.assign(project, { style, extra: true, extra2: true, horror: style.startsWith('hr'), fps: 30 });
+    Object.assign(project, { extra: true, extra2: true, fps: 30 });
     Object.assign(project.timing, { offset: 0, tail: 0 });
     project.fx.flash = false;
     let state, received, plan, lastFrame, previous, settings = {};
+
+    // Shuffle once per track and seed. Index by lyric number so seeking is deterministic.
+    let order, trackSeed;
+    function themeFor(s, seed, number, fallback) {
+        const key = [...[s.title, s.artist].join('|')].reduce((h,c)=>J.h(h,c.codePointAt(0)), seed);
+        if (key !== trackSeed) {
+            trackSeed = key;
+            order = Object.keys(J.STYLES);
+            const rng = J.rng(key);
+            for (let i = order.length - 1; i > 0; i--) {
+                const j = rng.int(0,i);
+                [order[i],order[j]] = [order[j],order[i]];
+            }
+        }
+        return order[(number ? number - 1 : fallback >>> 0) % order.length];
+    }
 
     function render(now, width, height) {
         const s = state;
@@ -21,24 +37,27 @@ function createPlayer(J, style, canvas) {
         const text = upcoming ? next.text : s?.line;
         const boundary = upcoming ? next.endMs : s?.nextLineStartMs;
         const end = boundary > start ? boundary : s?.durationMs > start ? s.durationMs : start + 10000;
-        if (!text?.trim() || !(ms >= start && ms < end)) {
+        if ((upcoming && !s.lineNumber) || !text?.trim() || !(ms >= start && ms < end)) {
             if (lastFrame) ctx.clearRect(0, 0, canvas.width, canvas.height);
             lastFrame = null;
             return;
         }
+        // After a blank cue the host only supplies the next number on confirmation.
+        const number = upcoming ? s.lineNumber + 1 : s.lineNumber;
         const seed = settings.seed ?? 0;
         const center = settings.centerFree === true;
         const translation = !upcoming && settings.translation !== false ? s.lineTranslation : '';
-        if (!previous || previous.start !== start || previous.end !== end || previous.text !== text ||
+        if (!previous || previous.number !== number || previous.start !== start || previous.end !== end || previous.text !== text ||
             previous.title !== s.title || previous.artist !== s.artist || previous.source !== s.source ||
             previous.width !== width || previous.height !== height || previous.seed !== seed || previous.center !== center) {
             const hash = [...[s.title, s.artist, text].join('|')].reduce((h,c)=>J.h(h,c.codePointAt(0)), J.h(seed,start));
-            Object.assign(project, { lyrics: text, seed: hash, centerFree: center });
+            const style = themeFor(s, seed, number, hash);
+            Object.assign(project, { style, horror: style.startsWith('hr'), lyrics: text, seed: hash, centerFree: center });
             project.timing.lastDur = (end - start) / 1000;
             const scale = Math.min(width, height) / 1080;
             J.designSize = () => [width / scale, height / scale];
             plan = J.plan(project);
-            previous = { start, end, text, title: s.title, artist: s.artist, source: s.source, width, height, seed, center, scale };
+            previous = { number, start, end, text, title: s.title, artist: s.artist, source: s.source, width, height, seed, center, scale };
             if (canvas.width !== width) canvas.width = width;
             if (canvas.height !== height) canvas.height = height;
             lastFrame = null;
