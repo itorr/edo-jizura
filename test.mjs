@@ -4,14 +4,18 @@ import { unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const archive = unzipSync(readFileSync('dist/edo-jizura-v0.14.0.zip'));
+const {version} = JSON.parse(readFileSync('package.json'));
+const archive = unzipSync(readFileSync('dist/edo-jizura-v'+version+'.zip'));
 const styles = JSON.parse(readFileSync('styles.json'));
-const file = 'JIZURA.widget.edo';
+const file = 'JIZURA-v'+version+'.widget.edo';
 assert.deepEqual(Object.keys(archive),[file]);
 const data = readFileSync('dist/widgets/'+file);
 assert(data.equals(archive[file]) && data.length <= 1048576);
 const w = JSON.parse(data);
 assert.deepEqual([w.width,w.height,w.captureFps,w.capabilities],[1920,1080,30,['lyrics']]);
+assert.equal(w.componentId,'edo.jizura');
+assert.equal(w.componentVersion,version);
+assert(Buffer.byteLength(JSON.stringify(w,null,2))<=1048576);
 const payload = w.html.match(/atob\('([^']+)'/)[1];
 const source = gunzipSync(Buffer.from(payload,'base64')).toString();
 new Function(source);
@@ -75,4 +79,15 @@ for (let lineNumber=1; lineNumber<=27; lineNumber++) {
     assert(!pixels().some(Boolean));
 }
 assert.deepEqual(seen,new Set(Object.keys(styles)));
+function sample(lineNumber,settings) {
+    player.configure(settings);
+    player.update({...base,lineNumber},0);
+    player.render(0,320,180);
+    return active;
+}
+assert.equal(sample(1,{interval:4}),sample(4,{interval:4}));
+assert.notEqual(active,sample(5,{interval:4}));
+assert.equal(sample(6,{theme:'fixed',themeIndex:27}),'gold');
+assert.equal(sample(7,{theme:'fixed',themeIndex:27}),'gold');
+assert(['sakura','ocean','sunset','forest','vapor','candy'].includes(sample(1,{theme:'soft'})));
 console.log('Passed',Object.keys(styles).length,'styles');

@@ -29,7 +29,10 @@ document.head.append(script);
 </script></body>`;
 const width = 1920, height = 1080;
 const dimension = {type:'number',min:64,max:2048,step:1,unit:'px'};
+const {version} = JSON.parse(read('package.json'));
+const percent = {type:'number',min:0,max:100,step:1,unit:'%'};
 const widget = {
+    componentId:'edo.jizura', componentVersion:version,
     version:1, width, height, captureFps:30, capabilities:['lyrics'],
     name:{zh:'JIZURA', en:'JIZURA', ja:'JIZURA'},
     parameters:[
@@ -37,13 +40,32 @@ const widget = {
         {...dimension,key:'canvasHeight',viewport:'height',default:height,label:{zh:'画布高度',en:'Height',ja:'画布高'}},
         {key:'translation',type:'boolean',default:true,label:{zh:'显示翻译',en:'Translation',ja:'訳文表示'}},
         {key:'centerFree',type:'boolean',default:false,label:{zh:'中央留空',en:'Clear Center',ja:'中央を空ける'}},
+        {key:'theme',type:'select',default:'all',label:{zh:'主题范围',en:'Themes',ja:'配色'},options:[
+            {value:'all',label:{zh:'全部',en:'All',ja:'すべて'}},
+            {value:'soft',label:{zh:'柔和',en:'Soft',ja:'柔らかい'}},
+            {value:'neon',label:{zh:'霓虹',en:'Neon',ja:'ネオン'}},
+            {value:'ink',label:{zh:'纸墨',en:'Ink',ja:'紙と墨'}},
+            {value:'dark',label:{zh:'暗调',en:'Dark',ja:'暗色'}},
+            {value:'fixed',label:{zh:'固定主题',en:'Fixed',ja:'固定'}},
+        ]},
+        {key:'themeIndex',type:'number',min:1,max:27,step:1,default:1,label:{zh:'固定主题编号',en:'Theme No.',ja:'配色番号'}},
+        {key:'interval',type:'number',min:1,max:32,step:1,default:1,label:{zh:'每几行切换',en:'Lines per Theme',ja:'切替行数'}},
+        {...percent,key:'motion',default:70,label:{zh:'动效强度',en:'Motion',ja:'動き'}},
+        {...percent,key:'glitch',default:55,label:{zh:'故障效果',en:'Glitch',ja:'乱れ'}},
+        {...percent,key:'chroma',default:70,label:{zh:'色差强度',en:'Chroma',ja:'色ずれ'}},
+        {...percent,key:'decor',default:50,label:{zh:'装饰密度',en:'Decor',ja:'装飾量'}},
+        {...percent,key:'density',default:55,label:{zh:'分镜密度',en:'Cut Density',ja:'分割頻度'}},
+        {key:'fps',type:'number',min:6,max:30,step:1,default:12,label:{zh:'动画帧率',en:'Motion FPS',ja:'毎秒コマ数'}},
+        {key:'translationSize',type:'number',min:50,max:200,step:5,default:100,unit:'%',label:{zh:'译文字号',en:'Text Size',ja:'訳文サイズ'}},
+        {...percent,key:'translationY',min:10,max:99,default:95,label:{zh:'译文纵向位置',en:'Text Y',ja:'訳文位置'}},
+        {key:'translationColor',type:'color',default:'#ffffff',label:{zh:'译文颜色',en:'Text Color',ja:'訳文色'}},
         {key:'seed',type:'number',min:0,max:9999,step:1,default:0,label:{zh:'随机种子',en:'Seed',ja:'乱数種'}},
     ], html,
 };
-const name = 'JIZURA.widget.edo';
+const name = 'JIZURA-v'+version+'.widget.edo';
 const bytes = Buffer.from(JSON.stringify(widget)+'\n');
 assert(bytes.length<=1048576,String(bytes.length));
 save('dist/widgets/'+name,bytes);
 const files = {[name]:bytes};
-save('dist/edo-jizura-v0.14.0.zip',zipSync(files,{level:1,mtime:new Date(2026,0,1)}));
+save('dist/edo-jizura-v'+version+'.zip',zipSync(files,{level:1,mtime:new Date(2026,0,1)}));
 console.log(name, bytes.length, 'bytes');

@@ -12,19 +12,41 @@ function createPlayer(J, canvas) {
     let state, received, plan, lastFrame, previous, settings = {};
 
     // Shuffle once per track and seed. Index by lyric number so seeking is deterministic.
+    const themes = Object.keys(J.STYLES);
+    const pools = {
+        soft: ['sakura','ocean','sunset','forest','vapor','candy'],
+        neon: ['magenta','mint','synth80','acid','mono','hud'],
+        ink: ['paper','specimen','newsprint','kraft','sumi','blueprint'],
+        dark: ['noir','crimson','hrRuin','hrNightRec','hrCurse','gold'],
+    };
     let order, trackSeed;
+    const defaults = {...project.fx};
+    function configure(value) {
+        const changed = key => settings[key] !== value[key];
+        if (['theme','themeIndex','interval','motion','glitch','chroma','decor','density','fps'].some(changed)) {
+            if (changed('theme')) trackSeed = undefined;
+            previous = null;
+            for (const key of ['motion','glitch','chroma','decor','density'])
+                project.fx[key] = value[key] == null ? defaults[key] : value[key] / 100;
+            project.fx.koma = value.fps ?? 12;
+        }
+        if (['translationSize','translationY','translationColor'].some(changed) && lastFrame)
+            lastFrame.frame = -1;
+        settings = value;
+    }
     function themeFor(s, seed, number, fallback) {
+        if (settings.theme === 'fixed') return themes[(settings.themeIndex ?? 1) - 1];
         const key = [...[s.title, s.artist].join('|')].reduce((h,c)=>J.h(h,c.codePointAt(0)), seed);
         if (key !== trackSeed) {
             trackSeed = key;
-            order = Object.keys(J.STYLES);
+            order = [...(pools[settings.theme] ?? themes)];
             const rng = J.rng(key);
             for (let i = order.length - 1; i > 0; i--) {
                 const j = rng.int(0,i);
                 [order[i],order[j]] = [order[j],order[i]];
             }
         }
-        return order[(number ? number - 1 : fallback >>> 0) % order.length];
+        return order[(number ? Math.floor((number - 1) / (settings.interval ?? 1)) : fallback >>> 0) % order.length];
     }
 
     function render(now, width, height) {
@@ -68,18 +90,18 @@ function createPlayer(J, canvas) {
         if (translation) {
             ctx.save();
             ctx.textAlign = 'center';
-            ctx.font = '600 ' + Math.min(width / 24, height / 25) + 'px "Microsoft YaHei UI", sans-serif';
+            ctx.font = '600 ' + Math.min(width / 24, height / 25) * (settings.translationSize ?? 100) / 100 + 'px "Microsoft YaHei UI", sans-serif';
             ctx.shadowColor = '#000';
             ctx.shadowBlur = 5;
-            ctx.fillStyle = '#fff';
-            ctx.fillText(translation, width / 2, height * 0.95, width * 0.94);
+            ctx.fillStyle = settings.translationColor ?? '#fff';
+            ctx.fillText(translation, width / 2, height * (settings.translationY ?? 95) / 100, width * 0.94);
             ctx.restore();
         }
         lastFrame = { frame, translation };
     }
     return {
         update(value, now) { state = value; received = now; },
-        configure(value) { settings = value; },
+        configure,
         render,
     };
 }
