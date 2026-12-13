@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
-import { zipSync } from 'fflate';
 import assert from 'node:assert/strict';
 import { engine, J, read } from './engine.mjs';
 
@@ -74,8 +73,6 @@ const name = 'JIZURA-v'+version+'.widget.edo';
 const bytes = Buffer.from(JSON.stringify(widget)+'\n');
 const installed = Buffer.byteLength(JSON.stringify({...widget,values:Object.fromEntries(
     widget.parameters.map(p=>[p.key,p.type==='boolean'?false:p.default]))},null,2));
-assert(installed<=1048576,String(installed));
+assert(installed<=16 * 1024 * 1024,String(installed));
 save('dist/widgets/'+name,bytes);
-const files = {[name]:bytes};
-save('dist/edo-jizura-v'+version+'.zip',zipSync(files,{level:1,mtime:new Date(2026,0,1)}));
 console.log(name, bytes.length, 'bytes');

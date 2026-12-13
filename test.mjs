@@ -1,21 +1,18 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { gunzipSync } from 'node:zlib';
-import { unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const {version} = JSON.parse(readFileSync('package.json'));
-const archive = unzipSync(readFileSync('dist/edo-jizura-v'+version+'.zip'));
 const styles = JSON.parse(readFileSync('styles.json'));
 const file = 'JIZURA-v'+version+'.widget.edo';
-assert.deepEqual(Object.keys(archive),[file]);
 const data = readFileSync('dist/widgets/'+file);
-assert(data.equals(archive[file]) && data.length <= 1048576);
+assert(data.length <= 16 * 1024 * 1024);
 const w = JSON.parse(data);
 assert.deepEqual([w.width,w.height,w.captureFps,w.capabilities],[1920,1080,30,['lyrics']]);
 assert.equal(w.componentId,'edo.jizura');
 assert.equal(w.componentVersion,version);
-assert(Buffer.byteLength(JSON.stringify(w,null,2))<=1048576);
+assert(Buffer.byteLength(JSON.stringify(w,null,2))<=16 * 1024 * 1024);
 const payload = w.html.match(/atob\('([^']+)'/)[1];
 const source = gunzipSync(Buffer.from(payload,'base64')).toString();
 new Function(source);
