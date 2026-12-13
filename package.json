@@ -1,0 +1,1 @@
+{"name":"edo-jizura","private":true,"scripts":{"build":"node build.mjs","test":"node test.mjs"},"devDependencies":{"@napi-rs/canvas":"^1.2.1","esbuild":"^0.28.2","fflate":"^0.8.4"}}
