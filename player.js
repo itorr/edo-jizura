@@ -19,12 +19,17 @@ function createPlayer(J, canvas) {
         ink: ['paper','specimen','newsprint','kraft','sumi','blueprint'],
         dark: ['noir','crimson','hrRuin','hrNightRec','hrCurse','gold'],
     };
-    let order, trackSeed;
+    let order, trackSeed, enabled = themes;
     const defaults = {...project.fx};
     function configure(value) {
         const changed = key => settings[key] !== value[key];
-        if (['theme','themeIndex','interval','motion','glitch','chroma','decor','density','fps'].some(changed)) {
-            if (changed('theme')) trackSeed = undefined;
+        if (changed('theme') || changed('themeIndex') || themes.some(id=>changed('use_'+id))) {
+            const pool = value.theme === 'fixed' ? [themes[(value.themeIndex ?? 1)-1]] : pools[value.theme] ?? themes;
+            enabled = pool.filter(id=>id && value['use_'+id] !== false);
+            trackSeed = undefined;
+            previous = null;
+        }
+        if (['interval','motion','glitch','chroma','decor','density','fps'].some(changed)) {
             previous = null;
             for (const key of ['motion','glitch','chroma','decor','density'])
                 project.fx[key] = value[key] == null ? defaults[key] : value[key] / 100;
@@ -35,11 +40,11 @@ function createPlayer(J, canvas) {
         settings = value;
     }
     function themeFor(s, seed, number, fallback) {
-        if (settings.theme === 'fixed') return themes[(settings.themeIndex ?? 1) - 1];
+        if (enabled.length === 1) return enabled[0];
         const key = [...[s.title, s.artist].join('|')].reduce((h,c)=>J.h(h,c.codePointAt(0)), seed);
         if (key !== trackSeed) {
             trackSeed = key;
-            order = [...(pools[settings.theme] ?? themes)];
+            order = [...enabled];
             const rng = J.rng(key);
             for (let i = order.length - 1; i > 0; i--) {
                 const j = rng.int(0,i);
@@ -59,7 +64,7 @@ function createPlayer(J, canvas) {
         const text = upcoming ? next.text : s?.line;
         const boundary = upcoming ? next.endMs : s?.nextLineStartMs;
         const end = boundary > start ? boundary : s?.durationMs > start ? s.durationMs : start + 10000;
-        if ((upcoming && !s.lineNumber) || !text?.trim() || !(ms >= start && ms < end)) {
+        if (!enabled.length || (upcoming && !s.lineNumber) || !text?.trim() || !(ms >= start && ms < end)) {
             if (lastFrame) ctx.clearRect(0, 0, canvas.width, canvas.height);
             lastFrame = null;
             return;

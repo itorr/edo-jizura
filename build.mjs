@@ -31,6 +31,9 @@ const width = 1920, height = 1080;
 const dimension = {type:'number',min:64,max:2048,step:1,unit:'px'};
 const {version} = JSON.parse(read('package.json'));
 const percent = {type:'number',min:0,max:100,step:1,unit:'%'};
+const ja = '暗夜 紅信号 警戒 紅紫 紙と墨 暗色HUD 薄荷端末 標本 交通 青写真 紅色 色分解 廃墟 深夜録画 呪いの手紙 桜 深海 夕焼け 森の手帖 蒸気波 新聞 80年代 クラフト紙 飴 蛍光 墨と朱 金夜'.split(' ');
+assert.equal(ja.length,Object.keys(styles).length);
+assert.deepEqual(Object.keys(styles),Object.keys(J.STYLES));
 const widget = {
     componentId:'edo.jizura', componentVersion:version,
     version:1, width, height, captureFps:30, capabilities:['lyrics'],
@@ -60,11 +63,18 @@ const widget = {
         {...percent,key:'translationY',min:10,max:99,default:95,label:{zh:'译文纵向位置',en:'Text Y',ja:'訳文位置'}},
         {key:'translationColor',type:'color',default:'#ffffff',label:{zh:'译文颜色',en:'Text Color',ja:'訳文色'}},
         {key:'seed',type:'number',min:0,max:9999,step:1,default:0,label:{zh:'随机种子',en:'Seed',ja:'乱数種'}},
+        ...Object.entries(styles).map(([id,[zh,en]],i)=>({
+            key:'use_'+id, type:'boolean', default:true,
+            group:{zh:'主题开关',en:'Themes',ja:'配色選択'},
+            label:{zh:(i+1)+' '+zh,en:(i+1)+' '+en,ja:(i+1)+' '+ja[i]},
+        })),
     ], html,
 };
 const name = 'JIZURA-v'+version+'.widget.edo';
 const bytes = Buffer.from(JSON.stringify(widget)+'\n');
-assert(bytes.length<=1048576,String(bytes.length));
+const installed = Buffer.byteLength(JSON.stringify({...widget,values:Object.fromEntries(
+    widget.parameters.map(p=>[p.key,p.type==='boolean'?false:p.default]))},null,2));
+assert(installed<=1048576,String(installed));
 save('dist/widgets/'+name,bytes);
 const files = {[name]:bytes};
 save('dist/edo-jizura-v'+version+'.zip',zipSync(files,{level:1,mtime:new Date(2026,0,1)}));
